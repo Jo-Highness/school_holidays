@@ -65,12 +65,20 @@
         "name": "School holidays tomorrow"
       }
     },
+    "calendar": {
+      "holidays": {
+        "name": "School holidays"
+      }
+    },
     "sensor": {
       "next_holiday": {
         "name": "Next school holiday"
       },
       "last_successful_update": {
         "name": "Last successful update"
+      },
+      "days_until": {
+        "name": "Days until next school holiday"
       }
     }
   },

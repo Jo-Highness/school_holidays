@@ -14,6 +14,14 @@
       },
       "last_successful_update": {
         "default": "mdi:cloud-check-outline"
+      },
+      "days_until": {
+        "default": "mdi:timer-sand"
+      }
+    },
+    "calendar": {
+      "holidays": {
+        "default": "mdi:beach"
       }
     }
   }

@@ -43,7 +43,7 @@ durch eine reine UI-Konfiguration ohne API-Key.
   anderer Eintrag konfiguriert, Abbruch „bereits konfiguriert“.
 
 ### Datenbeschaffung
-- **FR7** Ferienzeiträume werden für ein Fenster von heute bis heute+400 Tage abgefragt
+- **FR7** Ferienzeiträume werden für ein Fenster von heute−60 bis heute+400 Tage abgefragt
   (deckt ein volles Schuljahr plus Puffer), gefiltert auf Land und ggf. Region, Namen in
   der wirksamen Sprache (bei `auto`: aktuelle HA-Sprache, regionale Tags wie `de-CH`
   werden auf `DE` reduziert).
@@ -61,6 +61,9 @@ durch eine reine UI-Konfiguration ohne API-Key.
   - binary_sensor „Schulferien morgen“: an, wenn morgen in einem Zeitraum liegt.
   - sensor „Nächste Schulferien“ (device_class date, KEIN state_class): Startdatum des
     laufenden oder nächsten Zeitraums; unbekannt, wenn keiner vorliegt.
+  - sensor „Tage bis zu den Schulferien“ (device_class duration, Einheit Tage): wie `days_until`.
+  - calendar „Schulferien“ (nur lesend): je Zeitraum ein ganztägiger Termin mit exklusivem Ende;
+    Zustand an, solange ein Zeitraum läuft.
   - sensor „Letzte erfolgreiche Aktualisierung“ (device_class timestamp, Kategorie
     Diagnose).
 - **FR11** Attribute: Jeder Binärsensor trägt `holiday_name`, `start_date`, `end_date` des
@@ -76,9 +79,10 @@ durch eine reine UI-Konfiguration ohne API-Key.
 - **FR15** Icons per `icons.json`: heute `mdi:school-outline`, morgen
   `mdi:calendar-arrow-right`, nächste `mdi:calendar-star`, letzte Aktualisierung
   `mdi:cloud-check-outline`. Eindeutige IDs je Entität aus Eintrags-ID + Schlüssel
-  (today/tomorrow/next_holiday/last_successful_update), stabil über Neustarts.
+  (today/tomorrow/next_holiday/days_until/calendar/last_successful_update), stabil über Neustarts.
 - **FR16** Entladen des Eintrags entfernt Plattformen, Mitternachts-Timer, Sprach-Listener
-  und Koordinator rückstandsfrei. Löschen des Eintrags entfernt zugehörige Reparaturhinweise.
+  und Koordinator rückstandsfrei. Löschen des Eintrags entfernt zugehörige Reparaturhinweise
+  und die gespeicherten Termine.
 - **FR17** Diagnose-Download (Config-Entry-Diagnostics): Eintragsdaten, Optionen, wirksame
   Sprache, Intervall, Zeitpunkt der letzten erfolgreichen Aktualisierung, Status des
   Reparaturhinweises, abgeleitete Daten.
@@ -94,7 +98,10 @@ durch eine reine UI-Konfiguration ohne API-Key.
   unavailable. Liegt die letzte erfolgreiche Aktualisierung mehr als 7 Tage zurück, wird ein
   Reparaturhinweis (Warnung) erzeugt; die Daten bleiben trotzdem aktiv, da das 400-Tage-Fenster
   den aktuellen Tag weiterhin abdeckt. Der Hinweis verschwindet bei der nächsten erfolgreichen
-  Aktualisierung. Schlägt die ALLERERSTE Abfrage fehl, wird der Eintrag als „nicht bereit“
+  Aktualisierung. Die Termine überstehen einen HA-Neustart (dauerhaft gespeichert je Eintrag, gültig nur
+  für dasselbe Land/dieselbe Region und solange ein Zeitraum heute oder später endet). Eine Antwort ohne
+  laufende oder kommende Ferien ersetzt bekannte Termine nicht und gilt als Fehlschlag.
+  Schlägt die Abfrage fehl und liegen keine Termine vor, wird der Eintrag als „nicht bereit“
   gemeldet, sodass HA automatisch erneut versucht; es entstehen nie leere/irreführende Sensoren.
 - **NFR2 (Keine Geheimnisse)** Datenquelle ohne API-Key; keine Credentials, keine Secrets im
   Repo oder in der Konfiguration.
@@ -130,7 +137,7 @@ durch eine reine UI-Konfiguration ohne API-Key.
   Nicht-200-Antworten, Timeouts, Netzfehler und ungültige/unerwartete Antworten werden auf
   einen einheitlichen Quellenfehler abgebildet.
 - **Home Assistant:** Config-Entry mit typisiertem `runtime_data`, Config-, Reconfigure- und
-  Options-Flow (UI), Plattformen binary_sensor und sensor, Geräteregistrierung (Dienst),
+  Options-Flow (UI), Plattformen binary_sensor, calendar und sensor, Geräteregistrierung (Dienst),
   Koordinator-Muster (Polling + manuelles Setzen bei Mitternacht), Issue-Registry
   (Reparaturhinweis), Diagnostics, Zeitzone/Sprache aus der HA-Konfiguration.
 - **Verteilung:** GitHub-Repository als HACS-Custom-Repository, Kategorie Integration;
@@ -142,7 +149,7 @@ durch eine reine UI-Konfiguration ohne API-Key.
   (1–168, Default 24), language (überschreibt data.language);
   unique_id = "<country>:<subdivision|->".
 - **Period:** start (Datum), end (Datum), name (Text). Sortierte Liste je Eintrag,
-  im Speicher gehalten (kein persistenter Cache nötig).
+  dauerhaft gespeichert zusammen mit Land, Region und Zeitpunkt der letzten erfolgreichen Abfrage.
 - **Abgeleiteter Zustand:** periods (Anzahl), today (bool), tomorrow (bool),
   current {name,start,end}|None, tomorrow_period {name,start,end}|None,
   next {name,start,end,days_until}|None, last_successful_update (Zeitpunkt|None).

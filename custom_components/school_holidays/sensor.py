@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -22,7 +22,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    async_add_entities([NextHolidaySensor(coordinator), LastUpdateSensor(coordinator)])
+    async_add_entities(
+        [
+            NextHolidaySensor(coordinator),
+            DaysUntilSensor(coordinator),
+            LastUpdateSensor(coordinator),
+        ]
+    )
 
 
 class NextHolidaySensor(SchoolHolidaysEntity, SensorEntity):
@@ -53,6 +59,21 @@ class NextHolidaySensor(SchoolHolidaysEntity, SensorEntity):
             "end_date": nxt.get("end"),
             "days_until": nxt.get("days_until"),
         }
+
+
+class DaysUntilSensor(SchoolHolidaysEntity, SensorEntity):
+    """Whole days until the next break (0 while one is running)."""
+
+    _attr_translation_key = "days_until"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.DAYS
+
+    def __init__(self, coordinator: SchoolHolidaysCoordinator) -> None:
+        super().__init__(coordinator, "days_until")
+
+    @property
+    def native_value(self) -> int | None:
+        return ((self.coordinator.data or {}).get(DATA_NEXT) or {}).get("days_until")
 
 
 class LastUpdateSensor(SchoolHolidaysEntity, SensorEntity):

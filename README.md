@@ -133,6 +133,8 @@ language at the time the entity was created**.
 | **School holidays today** | `binary_sensor` | `holiday_name`, `start_date`, `end_date` of the break covering **today** | `on` if today is inside a holiday period |
 | **School holidays tomorrow** | `binary_sensor` | `holiday_name`, `start_date`, `end_date` of the break covering **tomorrow** | `on` if tomorrow is inside a holiday period |
 | **Next school holiday** | `sensor` (`device_class: date`) | `holiday_name`, `start_date`, `end_date`, `days_until` | Start date of the current or next break, e.g. `2026-10-05` |
+| **Days until next school holiday** | `sensor` (`device_class: duration`, days) | — | Whole days until the next break, `0` while one is running |
+| **School holidays** | `calendar` | current or next break | One all-day event per break: the last ~60 days and the next ~400 days |
 | **Last successful update** | `sensor` (`timestamp`, diagnostic) | — | When data was last fetched successfully |
 
 Notes:
@@ -150,6 +152,8 @@ Notes:
 | today | `binary_sensor.hesse_school_holidays_today` | `binary_sensor.hessen_schulferien_heute` |
 | tomorrow | `binary_sensor.hesse_school_holidays_tomorrow` | `binary_sensor.hessen_schulferien_morgen` |
 | next | `sensor.hesse_next_school_holiday` | `sensor.hessen_nachste_schulferien` |
+| countdown | `sensor.hesse_days_until_next_school_holiday` | `sensor.hessen_tage_bis_zu_den_schulferien` |
+| calendar | `calendar.hesse_school_holidays` | `calendar.hessen_schulferien` |
 | last update | `sensor.hesse_last_successful_update` | `sensor.hessen_letzte_erfolgreiche_aktualisierung` |
 
 Check yours under **Settings → Devices & Services → Entities** (search for the region) and
@@ -250,9 +254,9 @@ triggers:
   - trigger: time
     at: "07:30:00"
 conditions:
-  - condition: template
-    value_template: >-
-      {{ state_attr('sensor.hesse_next_school_holiday', 'days_until') | int(-1) == 7 }}
+  - condition: state
+    entity_id: sensor.hesse_days_until_next_school_holiday
+    state: "7"
 actions:
   - action: notify.mobile_app_phone
     data:
@@ -261,7 +265,7 @@ actions:
 mode: single
 ```
 
-### 5. Template sensor and calendar entry
+### 5. Template sensor and calendar
 
 A template sensor (in `configuration.yaml`) with a readable status text:
 
@@ -281,28 +285,16 @@ template:
           {% endif %}
 ```
 
-The integration does not provide a calendar entity, but you can copy each upcoming break
-into a [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/) (all-day
-events in Home Assistant use an **exclusive** end date, hence the `+ 1 day`):
+All breaks are also in the integration's own calendar (`calendar.hesse_school_holidays`), so
+they show up in the Home Assistant calendar without copying anything. It also works as a trigger,
+for example at 18:00 on the evening before a break:
 
 ```yaml
-alias: Copy next school holiday to the family calendar
 triggers:
-  - trigger: state
-    entity_id: sensor.hesse_next_school_holiday
-    not_from: ["unknown", "unavailable"]
-    not_to: ["unknown", "unavailable"]
-actions:
-  - action: calendar.create_event
-    target:
-      entity_id: calendar.family
-    data:
-      summary: "{{ state_attr('sensor.hesse_next_school_holiday', 'holiday_name') }}"
-      start_date: "{{ state_attr('sensor.hesse_next_school_holiday', 'start_date') }}"
-      end_date: >-
-        {{ (strptime(state_attr('sensor.hesse_next_school_holiday', 'end_date'), '%Y-%m-%d')
-            + timedelta(days=1)).strftime('%Y-%m-%d') }}
-mode: queued
+  - trigger: calendar
+    entity_id: calendar.hesse_school_holidays
+    event: start
+    offset: "-6:00:00"
 ```
 
 ## How it behaves
@@ -313,11 +305,12 @@ mode: queued
   exactly at the day boundary.
 - **Robust against API outages.** If a refresh fails, the integration **keeps its last
   known data** instead of going `unavailable`. Because the cached window covers more than a
-  year ahead, the sensors stay correct.
+  year ahead, the sensors stay correct. The dates are also stored on disk, so a **restart
+  during an outage** works too. An answer without any upcoming holidays never replaces known dates.
 - **Repair notice for long outages.** If no refresh has succeeded for **7 days**, a repair
   issue appears under **Settings → System → Repairs**. It disappears automatically after
   the next successful update. *Last successful update* shows the timestamp.
-- **Clean first setup.** If the **very first** fetch fails, setup is retried by Home
+- **Clean first setup.** If the **very first** fetch fails and no dates are stored, setup is retried by Home
   Assistant (`ConfigEntryNotReady`) instead of creating empty sensors.
 - **Language changes.** With *Follow Home Assistant language*, holiday names are re-fetched
   when you change the Home Assistant language.
@@ -363,14 +356,15 @@ und wann die **nächsten Ferien** beginnen. Daten: [OpenHolidays](https://openho
 3. **Nutzen:** Bei deutscher Home-Assistant-Sprache entstehen
    `binary_sensor.hessen_schulferien_heute`, `binary_sensor.hessen_schulferien_morgen` und
    `sensor.hessen_nachste_schulferien` (Attribute `holiday_name`, `start_date`, `end_date`,
-   `days_until`). Die Beispiele oben verwenden englische IDs (`hesse_…`) — bitte anpassen.
+   `days_until`), dazu `sensor.hessen_tage_bis_zu_den_schulferien` und der Kalender
+   `calendar.hessen_schulferien` mit allen Ferien. Die Beispiele oben verwenden englische IDs (`hesse_…`) — bitte anpassen.
 
 Weitere Hinweise:
 
 - **Konfigurieren:** Aktualisierungsintervall (Standard 24 h) und Sprache der Feriennamen
   (Standard: Home-Assistant-Sprache).
 - **Falsches Bundesland?** **⋮ → Neu konfigurieren** — Entitäten und IDs bleiben erhalten.
-- Bei API-Ausfall bleiben die letzten Daten aktiv; nach 7 Tagen ohne Aktualisierung
+- Bei API-Ausfall bleiben die letzten Daten aktiv, auch nach einem Neustart; nach 7 Tagen ohne Aktualisierung
   erscheint ein Hinweis unter **Einstellungen → System → Reparaturen**.
 
 Beispiel: Wecker nur an echten Schultagen (zusammen mit der Integration *Workday*/Arbeitstag):

@@ -65,12 +65,20 @@
         "name": "Vacaciones escolares mañana"
       }
     },
+    "calendar": {
+      "holidays": {
+        "name": "Vacaciones escolares"
+      }
+    },
     "sensor": {
       "next_holiday": {
         "name": "Próximas vacaciones escolares"
       },
       "last_successful_update": {
         "name": "Última actualización correcta"
+      },
+      "days_until": {
+        "name": "Días hasta las vacaciones escolares"
       }
     }
   },

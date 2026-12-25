@@ -61,6 +61,28 @@ def parse_periods(raw: list[dict], language: str = "EN") -> list[Period]:
     return out
 
 
+def periods_to_store(periods: list[Period]) -> list[dict[str, str]]:
+    """JSON-serialisable form of the periods."""
+    return [
+        {"start": p.start.isoformat(), "end": p.end.isoformat(), "name": p.name} for p in periods
+    ]
+
+
+def periods_from_store(stored: list[dict[str, str]] | None) -> list[Period]:
+    """Inverse of ``periods_to_store``; unreadable items are dropped."""
+    out: list[Period] = []
+    for item in stored or []:
+        start, end = _to_date(item.get("start")), _to_date(item.get("end"))
+        if start is not None and end is not None:
+            out.append(Period(start=start, end=end, name=item.get("name") or ""))
+    return out
+
+
+def reaches(day: date, periods: list[Period]) -> bool:
+    """True if any period ends on or after ``day`` (the data is still of use)."""
+    return any(p.end >= day for p in periods)
+
+
 def period_on(day: date, periods: list[Period]) -> Period | None:
     """The holiday period covering ``day`` (inclusive), or None."""
     for p in periods:

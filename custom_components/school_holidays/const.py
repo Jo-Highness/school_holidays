@@ -25,6 +25,9 @@ MIN_UPDATE_HOURS = 1
 MAX_UPDATE_HOURS = 168
 # How far ahead to fetch holiday periods (covers a full school year + buffer).
 LOOKAHEAD_DAYS = 400
+# Also fetch the recent past, so the calendar does not lose a break that just ended.
+LOOKBACK_DAYS = 60
+STORAGE_VERSION = 1
 # After this long without a successful refresh a repair issue is raised. The
 # cached periods are still used, because they cover the next ~13 months.
 STALE_AFTER = timedelta(days=7)

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Calendar** with all known breaks of the region (all-day events), usable in the Home
+  Assistant calendar and as an automation trigger.
+- Sensor **Days until next school holiday**.
+
+### Fixed
+
+- After a restart while openholidaysapi.org was unreachable, all entities were missing until the
+  service came back. The last known dates are now stored and used.
+- An empty answer from the service no longer replaces known dates (which switched *today* off in
+  the middle of a break).
+
+### Changed
+
+- Holiday dates are fetched from 60 days in the past, so the calendar keeps recent breaks.
+
 ## [1.1.0] - 2026-10-16
 
 ### Added

@@ -65,12 +65,20 @@
         "name": "Schulferien morgen"
       }
     },
+    "calendar": {
+      "holidays": {
+        "name": "Schulferien"
+      }
+    },
     "sensor": {
       "next_holiday": {
         "name": "Nächste Schulferien"
       },
       "last_successful_update": {
         "name": "Letzte erfolgreiche Aktualisierung"
+      },
+      "days_until": {
+        "name": "Tage bis zu den Schulferien"
       }
     }
   },

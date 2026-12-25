@@ -10,10 +10,11 @@ from .const import DOMAIN
 from .coordinator import (
     SchoolHolidaysConfigEntry,
     SchoolHolidaysCoordinator,
+    holiday_store,
     stale_issue_id,
 )
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SchoolHolidaysConfigEntry) -> bool:
@@ -33,8 +34,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: SchoolHolidaysConfigEnt
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: SchoolHolidaysConfigEntry) -> None:
-    """Drop a pending repair issue when the entry is deleted."""
+    """Drop the repair issue and the stored dates when the entry is deleted."""
     ir.async_delete_issue(hass, DOMAIN, stale_issue_id(entry.entry_id))
+    await holiday_store(hass, entry.entry_id).async_remove()
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: SchoolHolidaysConfigEntry) -> None:
