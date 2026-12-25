@@ -2,7 +2,7 @@
 
 > Code-unabhängiges Anforderungsdokument (WAS/WARUM). Ziel: Die Integration lässt sich allein
 > hieraus als Greenfield neu bauen. Bezug: Home-Assistant-Custom-Integration (HACS),
-> Datenquelle openholidaysapi.org, Stand v1.1.0.
+> Datenquelle openholidaysapi.org, Stand v1.2.0.
 
 ## 1. Zweck
 Home Assistant (HA) hat keine eingebaute Quelle für Schulferien. Viele Automationen sollen sich
